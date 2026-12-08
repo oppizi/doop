@@ -17,6 +17,10 @@ const signupDomains = cfg.get('signupEmailDomains') ?? '';
 const adminEmails = cfg.get('adminEmails') ?? '';
 const emailFromAddress = cfg.require('emailFromAddress');
 const emailFromName = cfg.get('emailFromName') ?? 'Doop';
+// SSO: an OIDC issuer and a public PKCE client registered there (no secret exists; see the env block).
+const oidcIssuer = cfg.get('oidcIssuer') ?? '';
+const oidcClientId = cfg.get('oidcClientId') ?? '';
+const oidcProviderName = cfg.get('oidcProviderName') ?? 'SSO';
 // Stays 0 until an image is pushed (deploy.sh sets imageTag and 1).
 const desiredCount = Number(cfg.get('desiredCount') ?? '0');
 const imageTag = cfg.get('imageTag') ?? 'latest';
@@ -190,6 +194,15 @@ const taskDef = new aws.ecs.TaskDefinition(name, {
         { name: 'EMAIL_FROM', value: `${emailFromName} <${emailFromAddress}>` },
         ...(signupDomains ? [{ name: 'SIGNUP_EMAIL_DOMAINS', value: signupDomains }] : []),
         ...(adminEmails ? [{ name: 'ADMIN_EMAILS', value: adminEmails }] : []),
+        // Doop requires OIDC_CLIENT_SECRET; the client is public (PKCE), so the issuer ignores this placeholder.
+        ...(oidcIssuer && oidcClientId
+          ? [
+              { name: 'OIDC_ISSUER', value: oidcIssuer },
+              { name: 'OIDC_CLIENT_ID', value: oidcClientId },
+              { name: 'OIDC_CLIENT_SECRET', value: 'public-pkce-client' },
+              { name: 'OIDC_PROVIDER_NAME', value: oidcProviderName },
+            ]
+          : []),
       ],
       secrets: ['DATABASE_URL', 'BETTER_AUTH_SECRET', 'SECRETS_ENCRYPTION_KEYS', 'SMTP_USER', 'SMTP_PASS']
         .map((key) => ({ name: key, valueFrom: `${appArn}:${key}::` })),

@@ -11,4 +11,8 @@ config:
   doop:domain: doop.oppizi.com
   doop:emailFromAddress: no-reply@oppizi.com
   doop:signupEmailDomains: oppizi.com,promofy.marketing
-  doop:desiredCount: "0"
+  doop:desiredCount: "1"
+  doop:imageTag: 1248f766
+  doop:oidcIssuer: https://auth.oppizi.com
+  doop:oidcClientId: app_XOFw-9mBHpM4nSCnbtVMi409
+  doop:oidcProviderName: Oppizi
