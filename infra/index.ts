@@ -1,6 +1,7 @@
 import * as aws from '@pulumi/aws';
 import * as pulumi from '@pulumi/pulumi';
 import * as random from '@pulumi/random';
+import { oidcEnvironment, oppiziAuthRegistration, verifyOppiziAuth } from './auth';
 
 // doop on AWS: one Fargate task (API + client + Chromium) behind an ALB in private subnets, a dedicated RDS Postgres,
 // uploaded assets in S3 (task role, no static keys), mail through SES SMTP. Every secret is generated here by
@@ -17,10 +18,14 @@ const signupDomains = cfg.get('signupEmailDomains') ?? '';
 const adminEmails = cfg.get('adminEmails') ?? '';
 const emailFromAddress = cfg.require('emailFromAddress');
 const emailFromName = cfg.get('emailFromName') ?? 'Doop';
-// SSO: an OIDC issuer and a public PKCE client registered there (no secret exists; see the env block).
+// Sign-in with Oppizi (infra/auth.ts): off until both the issuer and the console's client id are set.
 const oidcIssuer = cfg.get('oidcIssuer') ?? '';
 const oidcClientId = cfg.get('oidcClientId') ?? '';
-const oidcProviderName = cfg.get('oidcProviderName') ?? 'SSO';
+const oppiziAuth = oidcIssuer && oidcClientId
+  ? oppiziAuthRegistration({
+      issuer: oidcIssuer, clientId: oidcClientId, domain, slug: name, providerName: cfg.get('oidcProviderName') ?? 'SSO',
+    })
+  : null;
 // Stays 0 until an image is pushed (deploy.sh sets imageTag and 1).
 const desiredCount = Number(cfg.get('desiredCount') ?? '0');
 const imageTag = cfg.get('imageTag') ?? 'latest';
@@ -194,15 +199,7 @@ const taskDef = new aws.ecs.TaskDefinition(name, {
         { name: 'EMAIL_FROM', value: `${emailFromName} <${emailFromAddress}>` },
         ...(signupDomains ? [{ name: 'SIGNUP_EMAIL_DOMAINS', value: signupDomains }] : []),
         ...(adminEmails ? [{ name: 'ADMIN_EMAILS', value: adminEmails }] : []),
-        // Doop requires OIDC_CLIENT_SECRET; the client is public (PKCE), so the issuer ignores this placeholder.
-        ...(oidcIssuer && oidcClientId
-          ? [
-              { name: 'OIDC_ISSUER', value: oidcIssuer },
-              { name: 'OIDC_CLIENT_ID', value: oidcClientId },
-              { name: 'OIDC_CLIENT_SECRET', value: 'public-pkce-client' },
-              { name: 'OIDC_PROVIDER_NAME', value: oidcProviderName },
-            ]
-          : []),
+        ...(oppiziAuth ? oidcEnvironment(oppiziAuth) : []),
       ],
       secrets: ['DATABASE_URL', 'BETTER_AUTH_SECRET', 'SECRETS_ENCRYPTION_KEYS', 'SMTP_USER', 'SMTP_PASS']
         .map((key) => ({ name: key, valueFrom: `${appArn}:${key}::` })),
@@ -235,3 +232,5 @@ export const bucketName = bucket.bucket;
 export const dbEndpoint = db.address;
 export const appSecretId = appSecret.name;
 export const logGroup = logs.name;
+// Fails preview and up when the console's client or redirect URI no longer matches infra/auth.ts.
+export const oppiziAuthClient = oppiziAuth ? pulumi.output(verifyOppiziAuth(oppiziAuth)) : 'sign-in with Oppizi off';

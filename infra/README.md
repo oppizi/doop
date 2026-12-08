@@ -29,8 +29,20 @@ pulumi config set signupEmailDomains oppizi.com -s Oppizi-Technologies-Inc/prod
 pulumi up -s Oppizi-Technologies-Inc/prod
 ```
 
-Optional provider keys (ANTHROPIC_API_KEY, OIDC_*, …) are not wired: users connect their own model accounts in the UI,
+Model provider keys (ANTHROPIC_API_KEY, …) are not wired: users connect their own model accounts in the UI,
 where doop encrypts them with `SECRETS_ENCRYPTION_KEYS`.
+
+## Sign in with Oppizi
+
+`auth.ts` declares doop's registration on auth.oppizi.com (application `doop`, a public PKCE client, its
+redirect URI) and builds the `OIDC_*` settings from it. oppizi-auth has no Pulumi provider, so the console holds
+the real objects; `pulumi preview`/`up` checks them read-only and fails when the client is missing or its
+redirect URI drifted (output `oppiziAuthClient`).
+
+- **Grant someone access:** auth console › Applications › Doop › Sign-in access (a user, team or group).
+- **New stack:** register the application and client in the console as `auth.ts` describes, then
+  `pulumi config set oidcIssuer https://auth.oppizi.com`, `oidcClientId <app_… from the console>`,
+  `oidcProviderName Oppizi`, and `pulumi up`. Unset `oidcClientId` to turn SSO off.
 
 ## Sync upstream
 
