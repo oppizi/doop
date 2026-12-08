@@ -1,0 +1,14 @@
+config:
+  aws:region: us-east-1
+  doop:vpcId: vpc-0e9f1652e82d17226
+  doop:privateSubnetIds:
+    - subnet-04d32cc59f91c68e3
+    - subnet-01da352c74b9a82cb
+  doop:publicSubnetIds:
+    - subnet-0545e88727949d663
+    - subnet-0273d1147a04667ea
+  doop:zone: oppizi.com
+  doop:domain: doop.oppizi.com
+  doop:emailFromAddress: no-reply@oppizi.com
+  doop:signupEmailDomains: oppizi.com,promofy.marketing
+  doop:desiredCount: "0"

@@ -1,0 +1,6 @@
+name: doop
+runtime:
+  name: nodejs
+  options:
+    packagemanager: npm
+description: Self-hosted doop on AWS — ECS Fargate + ALB, RDS Postgres, S3 assets, SES SMTP, Secrets Manager

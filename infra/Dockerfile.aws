@@ -1,0 +1,6 @@
+# Thin layer over the upstream image (built from ../Dockerfile, untouched) so syncing upstream never conflicts.
+# Adds the RDS CA bundle (vendored: public certs from truststore.pki.rds.amazonaws.com/global/global-bundle.pem);
+# DATABASE_URL uses sslmode=verify-full&sslrootcert=<this file>.
+ARG BASE=doop-base
+FROM ${BASE}
+COPY certs/rds-global-bundle.crt /app/certs/rds-global-bundle.pem
